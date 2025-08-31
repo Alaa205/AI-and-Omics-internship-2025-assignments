@@ -1,0 +1,87 @@
+genes_data1 <- read.csv(file.choose(), header=TRUE)
+genes_data2 <- read.csv(file.choose(), header =TRUE)
+View(genes_data1)
+View(genes_data2)
+
+# Differentially Expressed Genes are genes that have BOTH p-value < 0.05 and 
+# absolute the logFC is more than 1 (|logFC| >1)
+#------------------------------------------------------------------------------#
+# Let's start with making a user defined function for classifying the DEGs.
+names(genes_data1)
+names(genes_data2)
+
+classify_gene <- function(genes_data1, genes_data2, padj_cutoff = 0.05, logFC_cutoff = 1) {
+  
+  # classify df1
+  genes_data1$Status_Data1 <- ifelse(genes_data1$padj < padj_cutoff & genes_data1$logFC > logFC_cutoff, 
+                             "Upregulated",
+                             ifelse(genes_data1$padj < padj_cutoff & genes_data1$logFC < -logFC_cutoff, 
+                                    "Downregulated", 
+                                    "Not_significant"))
+  
+  # classify df2
+  genes_data2$Status_Data2 <- ifelse(genes_data2$padj < padj_cutoff & genes_data2$logFC > logFC_cutoff, 
+                             "Upregulated",
+                             ifelse(genes_data2$padj < padj_cutoff & genes_data2$logFC < -logFC_cutoff, 
+                                    "Downregulated", 
+                                    "Not_significant"))
+  
+  # merge on Gene_Id
+  results <- merge(genes_data1[, c("Gene_Id", "Status_Data1")],
+                   genes_data2[, c("Gene_Id", "Status_Data2")],
+                   by = "Gene_Id",
+                   all = TRUE)
+  
+  return(results)
+}
+
+
+# Run classification
+results <- classify_gene(genes_data1, genes_data2)
+ results
+names(genes_data1)
+#-------------------------------------------------------------------------------#
+
+(head(genes_data1))
+getwd()
+setwd("C:/Users/Dell/OneDrive/Documents/AI_omics_internship_2025/Module_1")
+
+# Define input and output directories
+input_dir <- "raw_data"
+output_dir <- "results"
+
+# Files to read
+file1 <- "DEGs_Data_1.csv"
+file2 <- "DEGs_Data_2.csv"
+
+# Read both datasets
+genes_data1 <- read.csv(file.path(input_dir, file1), header = TRUE)
+genes_data2 <- read.csv(file.path(input_dir, file2), header = TRUE)
+
+cat("Files imported. Checking for missing values...\n")
+
+# Replace NA in padj with 1
+if("padj" %in% names(genes_data1)){
+  genes_data1$padj[is.na(genes_data1$padj)] <- 1
+}
+if("padj" %in% names(genes_data2)){
+  genes_data2$padj[is.na(genes_data2$padj)] <- 1
+}
+
+cat("Missing values handled.\n")
+
+# Run classification
+results <- classify_gene(genes_data1, genes_data2)
+cat("Genes have been classified successfully.\n")
+
+# ---- Print summary counts ----
+cat("\nSummary for Dataset 1:\n")
+print(table(results$Status_Data1))
+
+cat("\nSummary for Dataset 2:\n")
+print(table(results$Status_Data2))
+
+# Save combined results file
+output_file_path <- file.path(output_dir, "DEGs_results_combined.csv")
+write.csv(results, output_file_path, row.names = FALSE)
+cat("\nResults saved to:", output_file_path, "\n")
